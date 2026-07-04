@@ -9,7 +9,6 @@ import {
   deleteDoc,
   query,
   where,
-  orderBy,
   serverTimestamp,
   Timestamp,
 } from "firebase/firestore";
@@ -64,13 +63,15 @@ export async function addStudentToClass(classId: string, studentId: string) {
 
 // ── Materials ──────────────────────────────────────────────────────
 export async function getMaterials(classId: string): Promise<Material[]> {
-  const q = query(
-    collection(db, "materials"),
-    where("classId", "==", classId),
-    orderBy("uploadedAt", "desc")
-  );
+  const q = query(collection(db, "materials"), where("classId", "==", classId));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id } as Material));
+  return snap.docs
+    .map((d) => ({ ...d.data(), id: d.id } as Material))
+    .sort((a, b) => {
+      const ta = (a.uploadedAt as unknown as { toMillis?: () => number })?.toMillis?.() ?? 0;
+      const tb = (b.uploadedAt as unknown as { toMillis?: () => number })?.toMillis?.() ?? 0;
+      return tb - ta;
+    });
 }
 
 export async function addMaterial(data: Omit<Material, "id">): Promise<string> {
@@ -87,13 +88,15 @@ export async function deleteMaterial(id: string) {
 
 // ── Assignments ────────────────────────────────────────────────────
 export async function getAssignments(classId: string): Promise<Assignment[]> {
-  const q = query(
-    collection(db, "assignments"),
-    where("classId", "==", classId),
-    orderBy("createdAt", "desc")
-  );
+  const q = query(collection(db, "assignments"), where("classId", "==", classId));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id } as Assignment));
+  return snap.docs
+    .map((d) => ({ ...d.data(), id: d.id } as Assignment))
+    .sort((a, b) => {
+      const ta = (a.createdAt as unknown as { toMillis?: () => number })?.toMillis?.() ?? 0;
+      const tb = (b.createdAt as unknown as { toMillis?: () => number })?.toMillis?.() ?? 0;
+      return tb - ta;
+    });
 }
 
 export async function getStudentAssignments(studentId: string): Promise<Assignment[]> {
@@ -168,13 +171,15 @@ export async function gradeSubmission(
 
 // ── Exams ──────────────────────────────────────────────────────────
 export async function getExams(classId: string): Promise<Exam[]> {
-  const q = query(
-    collection(db, "exams"),
-    where("classId", "==", classId),
-    orderBy("createdAt", "desc")
-  );
+  const q = query(collection(db, "exams"), where("classId", "==", classId));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id } as Exam));
+  return snap.docs
+    .map((d) => ({ ...d.data(), id: d.id } as Exam))
+    .sort((a, b) => {
+      const ta = (a.createdAt as unknown as { toMillis?: () => number })?.toMillis?.() ?? 0;
+      const tb = (b.createdAt as unknown as { toMillis?: () => number })?.toMillis?.() ?? 0;
+      return tb - ta;
+    });
 }
 
 export async function getStudentExams(studentId: string): Promise<Exam[]> {
@@ -267,9 +272,15 @@ export async function getMilestones(
 ): Promise<Milestone[]> {
   const constraints = [where("classId", "==", classId)];
   if (studentId) constraints.push(where("studentId", "==", studentId));
-  const q = query(collection(db, "milestones"), ...constraints, orderBy("targetDate", "asc"));
+  const q = query(collection(db, "milestones"), ...constraints);
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id } as Milestone));
+  return snap.docs
+    .map((d) => ({ ...d.data(), id: d.id } as Milestone))
+    .sort((a, b) => {
+      const ta = (a.targetDate as unknown as { toMillis?: () => number })?.toMillis?.() ?? new Date(a.targetDate as unknown as string).getTime();
+      const tb = (b.targetDate as unknown as { toMillis?: () => number })?.toMillis?.() ?? new Date(b.targetDate as unknown as string).getTime();
+      return ta - tb;
+    });
 }
 
 export async function createMilestone(data: Omit<Milestone, "id">): Promise<string> {
@@ -286,13 +297,15 @@ export async function updateMilestoneStatus(id: string, status: Milestone["statu
 
 // ── Events ─────────────────────────────────────────────────────────
 export async function getEvents(classId: string): Promise<CalendarEvent[]> {
-  const q = query(
-    collection(db, "events"),
-    where("classId", "==", classId),
-    orderBy("date", "asc")
-  );
+  const q = query(collection(db, "events"), where("classId", "==", classId));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id } as CalendarEvent));
+  return snap.docs
+    .map((d) => ({ ...d.data(), id: d.id } as CalendarEvent))
+    .sort((a, b) => {
+      const ta = (a.date as unknown as { toMillis?: () => number })?.toMillis?.() ?? new Date(a.date as unknown as string).getTime();
+      const tb = (b.date as unknown as { toMillis?: () => number })?.toMillis?.() ?? new Date(b.date as unknown as string).getTime();
+      return ta - tb;
+    });
 }
 
 export async function createEvent(data: Omit<CalendarEvent, "id">): Promise<string> {
