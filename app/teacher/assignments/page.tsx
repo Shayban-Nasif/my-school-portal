@@ -148,7 +148,8 @@ export default function TeacherAssignmentsPage() {
             const overdue = due < now;
             const subCount = submissionCounts[a.id] ?? 0;
             return (
-              <Card key={a.id}>
+              <Link key={a.id} href={`/teacher/assignments/${a.id}`} className="block">
+                <Card className="hover:shadow-md hover:border-indigo-200 transition-all cursor-pointer">
                 <CardContent className="flex items-center justify-between py-4">
                   <div className="flex items-start gap-4">
                     <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -173,13 +174,10 @@ export default function TeacherAssignmentsPage() {
                       </div>
                     </div>
                   </div>
-                  <Link href={`/teacher/assignments/${a.id}`}>
-                    <Button variant="ghost" size="sm">
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </Link>
+                  <ChevronRight className="w-5 h-5 text-gray-400 flex-shrink-0" />
                 </CardContent>
               </Card>
+              </Link>
             );
           })}
         </div>

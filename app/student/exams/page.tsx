@@ -67,42 +67,40 @@ export default function StudentExamsPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {items.map(({ exam, sub }) => (
-            <Card key={exam.id} className="hover:shadow-md transition-shadow">
-              <CardContent className="flex items-center justify-between py-4">
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <FileQuestion className="w-5 h-5 text-purple-500" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{exam.title}</h3>
-                    <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                      {statusBadge(exam, sub)}
-                      <span className="text-xs text-gray-400 flex items-center gap-1">
-                        <Clock className="w-3 h-3" />{exam.durationMinutes} min
-                      </span>
-                      <span className="text-xs text-gray-400">{exam.questions.length} questions</span>
-                      {sub?.status === "graded" && (
-                        <Badge variant="success">{sub.score}/{exam.maxScore} pts</Badge>
-                      )}
+            <Link key={exam.id} href={`/student/exams/${exam.id}`} className="block">
+              <Card className="hover:shadow-md hover:border-purple-200 transition-all cursor-pointer">
+                <CardContent className="flex items-center justify-between py-4">
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center flex-shrink-0">
+                      <FileQuestion className="w-5 h-5 text-purple-500" />
                     </div>
-                    <p className="text-xs text-gray-400 mt-1">
-                      {formatDate(exam.startDate as unknown as Date)} – {formatDate(exam.endDate as unknown as Date)}
-                    </p>
+                    <div>
+                      <h3 className="font-semibold text-gray-900">{exam.title}</h3>
+                      <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+                        {statusBadge(exam, sub)}
+                        <span className="text-xs text-gray-400 flex items-center gap-1">
+                          <Clock className="w-3 h-3" />{exam.durationMinutes} min
+                        </span>
+                        <span className="text-xs text-gray-400">{exam.questions.length} questions</span>
+                        {sub?.status === "graded" && (
+                          <Badge variant="success">{sub.score}/{exam.maxScore} pts</Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {formatDate(exam.startDate as unknown as Date)} – {formatDate(exam.endDate as unknown as Date)}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                {canTake(exam, sub) ? (
-                  <Link href={`/student/exams/${exam.id}`}>
-                    <Button className="bg-purple-600 hover:bg-purple-700">
+                  {canTake(exam, sub) ? (
+                    <Button className="bg-purple-600 hover:bg-purple-700 pointer-events-none">
                       {sub?.status === "in_progress" ? "Continue" : "Start Exam"}
                     </Button>
-                  </Link>
-                ) : (
-                  <Link href={`/student/exams/${exam.id}`}>
-                    <Button variant="ghost" size="sm"><ChevronRight className="w-4 h-4" /></Button>
-                  </Link>
-                )}
-              </CardContent>
-            </Card>
+                  ) : (
+                    <ChevronRight className="w-5 h-5 text-gray-400 flex-shrink-0" />
+                  )}
+                </CardContent>
+              </Card>
+            </Link>
           ))}
         </div>
       )}

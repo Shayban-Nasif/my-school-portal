@@ -140,9 +140,9 @@ export default function TeacherExamsPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {exams.map((exam) => (
-            <Card key={exam.id}>
+            <Card key={exam.id} className="hover:shadow-md hover:border-indigo-200 transition-all">
               <CardContent className="flex items-center justify-between py-4">
-                <div className="flex items-start gap-4">
+                <Link href={`/teacher/exams/${exam.id}`} className="flex items-start gap-4 flex-1 min-w-0">
                   <div className="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center flex-shrink-0">
                     <FileQuestion className="w-5 h-5 text-purple-500" />
                   </div>
@@ -155,14 +155,12 @@ export default function TeacherExamsPage() {
                       <span className="text-xs text-gray-400">Start {formatDate(exam.startDate as unknown as Date)}</span>
                     </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => toggleStatus(exam)}>
+                </Link>
+                <div className="flex items-center gap-2 flex-shrink-0 ml-4">
+                  <Button size="sm" variant="outline" onClick={(e) => { e.preventDefault(); toggleStatus(exam); }}>
                     {exam.status === "draft" ? "Publish" : exam.status === "published" ? "Close" : "Reopen"}
                   </Button>
-                  <Link href={`/teacher/exams/${exam.id}`}>
-                    <Button variant="ghost" size="sm"><ChevronRight className="w-4 h-4" /></Button>
-                  </Link>
+                  <ChevronRight className="w-5 h-5 text-gray-400" />
                 </div>
               </CardContent>
             </Card>
