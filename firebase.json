@@ -1,0 +1,18 @@
+{
+  "hosting": {
+    "public": "out",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      { "source": "/teacher/assignments/**", "destination": "/teacher/assignments/_/index.html" },
+      { "source": "/teacher/exams/**", "destination": "/teacher/exams/_/index.html" },
+      { "source": "/student/assignments/**", "destination": "/student/assignments/_/index.html" },
+      { "source": "/student/exams/**", "destination": "/student/exams/_/index.html" },
+      { "source": "**", "destination": "/index.html" }
+    ],
+    "trailingSlash": true
+  }
+}
