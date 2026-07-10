@@ -28,6 +28,31 @@ export function buildDefaultRoutineSlots(): Omit<RoutineSlot, "id">[] {
   ];
 }
 
+export interface LifestyleBlock {
+  startTime: string;
+  endTime: string;
+  label: string;
+  emoji: string;
+}
+
+// Generic daily lifestyle blocks (same every day) covering the full 24h.
+// Used as fallback content when no specific routine slot is booked at the
+// current time — routine slots always take priority when both apply.
+export const LIFESTYLE_BLOCKS: LifestyleBlock[] = [
+  { startTime: "00:00", endTime: "06:30", label: "Sleeping", emoji: "🌙" },
+  { startTime: "06:30", endTime: "07:00", label: "Wake Up", emoji: "☀️" },
+  { startTime: "07:00", endTime: "07:45", label: "Breakfast", emoji: "🍳" },
+  { startTime: "07:45", endTime: "09:30", label: "Free Play", emoji: "🧸" },
+  { startTime: "09:30", endTime: "12:00", label: "Free Play / Outdoor Time", emoji: "🌳" },
+  { startTime: "12:00", endTime: "13:00", label: "Lunch", emoji: "🍽️" },
+  { startTime: "13:00", endTime: "15:00", label: "Nap Time", emoji: "😴" },
+  { startTime: "15:00", endTime: "16:00", label: "Snack Time", emoji: "🍪" },
+  { startTime: "16:00", endTime: "19:45", label: "Free Play / Family Time", emoji: "🧸" },
+  { startTime: "19:45", endTime: "20:30", label: "Dinner", emoji: "🍽️" },
+  { startTime: "20:30", endTime: "21:00", label: "Story Time & Wind Down", emoji: "📖" },
+  { startTime: "21:00", endTime: "24:00", label: "Bedtime / Sleep", emoji: "🌙" },
+];
+
 export const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 
 export const DAY_LABELS: Record<string, string> = {

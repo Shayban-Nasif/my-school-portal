@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { getRoutine } from "@/lib/firebase/firestore";
 import { Routine, RoutineSlot, DayOfWeek } from "@/lib/types";
-import { DAY_ORDER, DAY_LABELS, formatTime12h } from "@/lib/utils/routine-template";
+import { DAY_ORDER, DAY_LABELS, LIFESTYLE_BLOCKS, formatTime12h } from "@/lib/utils/routine-template";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CalendarClock, Clock, Sparkles } from "lucide-react";
@@ -69,6 +69,17 @@ export default function StudentRoutinePage() {
     .filter((s) => slotStatus(s) === "upcoming")
     .sort((a, b) => a.startTime.localeCompare(b.startTime))[0];
 
+  // Routine slots always win; lifestyle blocks fill the rest of the day.
+  const activeLifestyle = !activeSlot
+    ? LIFESTYLE_BLOCKS.find((b) => currentTime >= b.startTime && currentTime < b.endTime)
+    : undefined;
+
+  const bannerItem = activeSlot
+    ? { label: activeSlot.subject, sub: activeSlot.focus, emoji: "", start: activeSlot.startTime, end: activeSlot.endTime, live: true }
+    : activeLifestyle
+    ? { label: activeLifestyle.label, sub: "", emoji: activeLifestyle.emoji, start: activeLifestyle.startTime, end: activeLifestyle.endTime, live: false }
+    : null;
+
   const byDay: Record<string, RoutineSlot[]> = {};
   for (const day of DAY_ORDER) byDay[day] = [];
   for (const slot of allSlots) (byDay[slot.day] ??= []).push(slot);
@@ -99,24 +110,28 @@ export default function StudentRoutinePage() {
             </div>
           </div>
 
-          {activeSlot ? (
+          {bannerItem ? (
             <div className="flex-1 min-w-[220px] bg-white/15 rounded-xl px-4 py-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-purple-100 uppercase tracking-wide">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-300 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-green-400" />
                 </span>
-                Happening now
+                {bannerItem.live ? "Happening now" : "Right now"}
               </div>
-              <p className="font-bold text-lg mt-0.5">{activeSlot.subject}</p>
-              <p className="text-sm text-purple-100">
-                {formatTime12h(activeSlot.startTime)} – {formatTime12h(activeSlot.endTime)}
+              <p className="font-bold text-lg mt-0.5">
+                {bannerItem.emoji && <span className="mr-1">{bannerItem.emoji}</span>}
+                {bannerItem.label}
               </p>
+              <p className="text-sm text-purple-100">
+                {formatTime12h(bannerItem.start)} – {formatTime12h(bannerItem.end)}
+              </p>
+              {bannerItem.sub && <p className="text-xs text-purple-100 mt-1">{bannerItem.sub}</p>}
               <div className="w-full h-1.5 bg-white/20 rounded-full mt-2 overflow-hidden">
                 <div
                   className="h-full bg-white rounded-full transition-all"
                   style={{
-                    width: `${Math.min(100, Math.max(0, ((nowMinutes - toMinutes(activeSlot.startTime)) / (toMinutes(activeSlot.endTime) - toMinutes(activeSlot.startTime))) * 100))}%`,
+                    width: `${Math.min(100, Math.max(0, ((nowMinutes - toMinutes(bannerItem.start)) / (toMinutes(bannerItem.end) - toMinutes(bannerItem.start))) * 100))}%`,
                   }}
                 />
               </div>
