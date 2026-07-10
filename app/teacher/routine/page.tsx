@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { CalendarClock, Plus, Trash2, Users } from "lucide-react";
+import { CalendarClock, Copy, Plus, Trash2, Users } from "lucide-react";
 
 const dayOptions = DAY_ORDER.map((d) => ({ value: d, label: DAY_LABELS[d] }));
 
@@ -28,6 +28,7 @@ export default function TeacherRoutinePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [copySourceDay, setCopySourceDay] = useState<DayOfWeek>("friday");
 
   const classId = classes[0]?.id;
 
@@ -66,6 +67,23 @@ export default function TeacherRoutinePage() {
 
   function removeSlot(id: string) {
     setSlots((prev) => prev.filter((s) => s.id !== id));
+  }
+
+  function copyDayToAllDays() {
+    setSlots((prev) => {
+      const template = prev.filter((s) => s.day === copySourceDay);
+      if (template.length === 0) return prev;
+      const kept = prev.filter((s) => s.day === copySourceDay);
+      const others = DAY_ORDER.filter((d) => d !== copySourceDay);
+      const copied = others.flatMap((d) =>
+        template.map((t, i) => ({
+          ...t,
+          id: `${d}-copy-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          day: d,
+        }))
+      );
+      return [...kept, ...copied];
+    });
   }
 
   async function handleSave() {
@@ -117,9 +135,24 @@ export default function TeacherRoutinePage() {
             <div className="flex justify-center py-16"><div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" /></div>
           ) : (
             <Card>
-              <CardHeader className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2"><CalendarClock className="w-4 h-4 text-indigo-600" />Slots</CardTitle>
-                <Button variant="outline" size="sm" onClick={addSlot}><Plus className="w-4 h-4" />Add Slot</Button>
+              <CardHeader className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2"><CalendarClock className="w-4 h-4 text-indigo-600" />Slots</CardTitle>
+                  <Button variant="outline" size="sm" onClick={addSlot}><Plus className="w-4 h-4" />Add Slot</Button>
+                </div>
+                <div className="flex items-end gap-2 bg-indigo-50 rounded-lg p-3">
+                  <div className="flex-1">
+                    <Select
+                      label="Copy one day's slots to every other day"
+                      value={copySourceDay}
+                      onChange={(e) => setCopySourceDay(e.target.value as DayOfWeek)}
+                      options={dayOptions}
+                    />
+                  </div>
+                  <Button type="button" variant="secondary" size="sm" onClick={copyDayToAllDays}>
+                    <Copy className="w-4 h-4" />Copy to all days
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 {sortedSlots.length === 0 && (
