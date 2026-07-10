@@ -23,6 +23,8 @@ import {
   CalendarEvent,
   AppUser,
   Class,
+  Routine,
+  RoutineSlot,
 } from "../types";
 
 // ── Users ──────────────────────────────────────────────────────────
@@ -182,14 +184,25 @@ export async function getExams(classId: string): Promise<Exam[]> {
     });
 }
 
+export async function getAssignmentById(id: string): Promise<Assignment | null> {
+  const snap = await getDoc(doc(db, "assignments", id));
+  return snap.exists() ? ({ ...snap.data(), id: snap.id } as Assignment) : null;
+}
+
+export async function getExamById(id: string): Promise<Exam | null> {
+  const snap = await getDoc(doc(db, "exams", id));
+  return snap.exists() ? ({ ...snap.data(), id: snap.id } as Exam) : null;
+}
+
 export async function getStudentExams(studentId: string): Promise<Exam[]> {
   const q = query(
     collection(db, "exams"),
-    where("assignedTo", "array-contains", studentId),
-    where("status", "==", "published")
+    where("assignedTo", "array-contains", studentId)
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id } as Exam));
+  return snap.docs
+    .map((d) => ({ ...d.data(), id: d.id } as Exam))
+    .filter((e) => e.status === "published");
 }
 
 export async function createExam(data: Omit<Exam, "id">): Promise<string> {
@@ -315,4 +328,37 @@ export async function createEvent(data: Omit<CalendarEvent, "id">): Promise<stri
 
 export async function deleteEvent(id: string) {
   await deleteDoc(doc(db, "events", id));
+}
+
+// ── Routines ───────────────────────────────────────────────────────
+export async function getRoutine(studentId: string): Promise<Routine | null> {
+  const q = query(collection(db, "routines"), where("studentId", "==", studentId));
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  return { ...snap.docs[0].data(), id: snap.docs[0].id } as Routine;
+}
+
+export async function saveRoutine(
+  classId: string,
+  studentId: string,
+  slots: RoutineSlot[],
+  updatedBy: string,
+  existingId?: string
+): Promise<string> {
+  if (existingId) {
+    await updateDoc(doc(db, "routines", existingId), {
+      slots,
+      updatedAt: serverTimestamp(),
+      updatedBy,
+    });
+    return existingId;
+  }
+  const ref = await addDoc(collection(db, "routines"), {
+    classId,
+    studentId,
+    slots,
+    updatedAt: serverTimestamp(),
+    updatedBy,
+  });
+  return ref.id;
 }

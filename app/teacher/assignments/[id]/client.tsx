@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import { getSubmissions, gradeSubmission, getAllStudents, getAssignments } from "@/lib/firebase/firestore";
+import { useParams, usePathname } from "next/navigation";
+import { getAssignmentById, getSubmissions, gradeSubmission, getAllStudents } from "@/lib/firebase/firestore";
 import { Assignment, Submission, AppUser } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,8 +13,16 @@ import { Modal } from "@/components/ui/modal";
 import { formatDate, formatRelative } from "@/lib/utils";
 import { Download, Star, Users, CheckCircle, Clock } from "lucide-react";
 
+function useRealId() {
+  const params = useParams<{ id: string }>();
+  const pathname = usePathname();
+  if (params?.id && params.id !== "_") return params.id;
+  const segments = pathname.split("/").filter(Boolean);
+  return segments[segments.length - 1] ?? "_";
+}
+
 export default function AssignmentDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  const id = useRealId();
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [students, setStudents] = useState<AppUser[]>([]);
@@ -27,12 +35,18 @@ export default function AssignmentDetailPage() {
 
   useEffect(() => {
     if (!id || id === "_") return;
+    setLoading(true);
     Promise.all([
+      getAssignmentById(id),
       getAllStudents(),
       getSubmissions(id),
-    ]).then(([stds, subs]) => {
+    ]).then(([asgn, stds, subs]) => {
+      setAssignment(asgn);
       setStudents(stds);
       setSubmissions(subs);
+      setLoading(false);
+    }).catch((err) => {
+      console.error("Failed to load assignment:", err);
       setLoading(false);
     });
   }, [id]);
@@ -73,9 +87,12 @@ export default function AssignmentDetailPage() {
           {assignment?.title ?? "Assignment"}
         </h1>
         <p className="text-gray-500 text-sm mt-1">{assignment?.description}</p>
+        {assignment && (
+          <p className="text-xs text-gray-400 mt-1">Due {formatDate(assignment.dueDate as unknown as Date)}</p>
+        )}
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardContent className="flex items-center gap-3 py-4">
             <Users className="w-5 h-5 text-blue-500" />
@@ -99,7 +116,8 @@ export default function AssignmentDetailPage() {
       <Card>
         <CardHeader><CardTitle>Submissions</CardTitle></CardHeader>
         <CardContent className="p-0">
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[560px]">
             <thead>
               <tr className="border-b border-gray-100">
                 <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase">Student</th>
@@ -144,8 +162,14 @@ export default function AssignmentDetailPage() {
                   </tr>
                 );
               })}
+              {students.filter((s) => assignment?.assignedTo.includes(s.uid)).length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-8 text-center text-gray-400 text-sm">No students assigned</td>
+                </tr>
+              )}
             </tbody>
           </table>
+          </div>
         </CardContent>
       </Card>
 

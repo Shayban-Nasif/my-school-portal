@@ -143,6 +143,26 @@ export interface CalendarEvent {
   createdBy: string;
 }
 
+export type DayOfWeek = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+
+export interface RoutineSlot {
+  id: string;
+  day: DayOfWeek;
+  startTime: string;
+  endTime: string;
+  subject: string;
+  focus: string;
+}
+
+export interface Routine {
+  id: string;
+  classId: string;
+  studentId: string;
+  slots: RoutineSlot[];
+  updatedAt: Date;
+  updatedBy: string;
+}
+
 export interface StudentProgress {
   studentId: string;
   studentName: string;

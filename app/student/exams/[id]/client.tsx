@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/hooks/useAuth";
 import {
-  getStudentExams,
+  getExamById,
   getStudentExamSubmission,
   startExamSubmission,
   submitExam,
+  gradeExamSubmission,
 } from "@/lib/firebase/firestore";
 import { uploadFile, examAnswerPath } from "@/lib/firebase/storage";
 import { Exam, ExamSubmission, ExamAnswer } from "@/lib/types";
@@ -18,8 +19,16 @@ import { Badge } from "@/components/ui/badge";
 import { formatDate, toDate } from "@/lib/utils";
 import { Clock, CheckCircle, Star } from "lucide-react";
 
+function useRealId() {
+  const params = useParams<{ id: string }>();
+  const pathname = usePathname();
+  if (params?.id && params.id !== "_") return params.id;
+  const segments = pathname.split("/").filter(Boolean);
+  return segments[segments.length - 1] ?? "_";
+}
+
 export default function TakeExamPage() {
-  const { id } = useParams<{ id: string }>();
+  const id = useRealId();
   const { appUser } = useAuth();
   const router = useRouter();
 
@@ -28,32 +37,37 @@ export default function TakeExamPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<Record<string, File>>({});
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     if (!appUser || !id || id === "_") return;
+    setLoading(true);
     Promise.all([
-      getStudentExams(appUser.uid),
+      getExamById(id),
       getStudentExamSubmission(id, appUser.uid),
-    ]).then(([exams, sub]) => {
-      const found = exams.find((e) => e.id === id) ?? null;
-      setExam(found);
+    ]).then(([examData, sub]) => {
+      setExam(examData);
       setSubmission(sub);
       if (sub?.answers) {
         const map: Record<string, string> = {};
         sub.answers.forEach((a) => { map[a.questionId] = a.value; });
         setAnswers(map);
       }
-      if (sub?.status === "in_progress" && found) {
+      if (sub?.status === "in_progress" && examData) {
         const started = toDate(sub.startedAt as unknown as Date);
         if (started) {
           const elapsed = Math.floor((Date.now() - started.getTime()) / 1000);
-          const remaining = found.durationMinutes * 60 - elapsed;
+          const remaining = examData.durationMinutes * 60 - elapsed;
           setTimeLeft(Math.max(0, remaining));
         }
       }
+      setLoading(false);
+    }).catch((err) => {
+      console.error("Failed to load exam:", err);
+      setError("Failed to load exam. Please try again.");
       setLoading(false);
     });
   }, [id, appUser]);
@@ -93,8 +107,32 @@ export default function TakeExamPage() {
         finalAnswers.push({ questionId: q.id, value: val, fileUrl });
       }
       await submitExam(submission.id, finalAnswers);
-      setSubmission((prev) => prev ? { ...prev, answers: finalAnswers, status: "submitted", submittedAt: new Date() } : prev);
-    } finally { setSubmitting(false); }
+
+      // Auto-grade immediately if all questions are MCQ or True/False
+      const allAutoGradeable = exam.questions.every(
+        (q) => q.type === "mcq" || q.type === "true_false"
+      );
+      if (allAutoGradeable) {
+        let score = 0;
+        for (const q of exam.questions) {
+          const ans = finalAnswers.find((a) => a.questionId === q.id);
+          if (ans?.value === q.correctAnswer) score += q.points;
+        }
+        await gradeExamSubmission(submission.id, score);
+        setSubmission((prev) =>
+          prev ? { ...prev, answers: finalAnswers, status: "graded", submittedAt: new Date(), score } : prev
+        );
+      } else {
+        setSubmission((prev) =>
+          prev ? { ...prev, answers: finalAnswers, status: "submitted", submittedAt: new Date() } : prev
+        );
+      }
+    } catch (err) {
+      console.error("Failed to submit exam:", err);
+      alert("Submission failed. Please check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function formatTime(secs: number) {
@@ -104,12 +142,16 @@ export default function TakeExamPage() {
   }
 
   if (loading) return <div className="flex justify-center py-16"><div className="w-8 h-8 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin" /></div>;
+  if (error) return <p className="text-red-500">{error}</p>;
   if (!exam) return <p className="text-gray-500">Exam not found.</p>;
 
   const isGraded = submission?.status === "graded";
   const isSubmitted = submission?.status === "submitted";
   const inProgress = submission?.status === "in_progress";
   const notStarted = !submission;
+  const needsManualGrade = exam.questions.some(
+    (q) => q.type === "short_answer" || q.type === "file_upload"
+  );
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl">
@@ -153,13 +195,15 @@ export default function TakeExamPage() {
         </Card>
       )}
 
-      {/* Submitted */}
-      {(isSubmitted || isGraded) && !inProgress && (
+      {/* Submitted (awaiting manual grading) */}
+      {isSubmitted && !inProgress && (
         <Card>
           <CardContent className="py-6 flex flex-col items-center gap-3">
             <CheckCircle className="w-10 h-10 text-green-500" />
             <p className="font-semibold text-gray-800">Exam Submitted</p>
-            <p className="text-sm text-gray-500">Waiting for teacher to grade your answers.</p>
+            {needsManualGrade && (
+              <p className="text-sm text-gray-500">Waiting for teacher to review your written answers.</p>
+            )}
           </CardContent>
         </Card>
       )}

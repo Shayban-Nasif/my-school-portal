@@ -173,7 +173,7 @@ export default function TeacherExamsPage() {
         <form onSubmit={handleCreate} className="flex flex-col gap-5">
           <Input label="Exam Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
           <Textarea label="Description" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input label="Start Date" type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
             <Input label="End Date" type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
             <Input label="Duration (min)" type="number" value={duration} onChange={(e) => setDuration(e.target.value)} min="1" />
@@ -198,16 +198,14 @@ export default function TeacherExamsPage() {
                       </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="col-span-2">
-                      <Input
-                        label="Question Text"
-                        value={q.text}
-                        onChange={(e) => updateQuestion(qi, { text: e.target.value })}
-                        placeholder="Enter question…"
-                        required
-                      />
-                    </div>
+                  <div className="flex flex-col gap-3">
+                    <Input
+                      label="Question Text"
+                      value={q.text}
+                      onChange={(e) => updateQuestion(qi, { text: e.target.value })}
+                      placeholder="Enter question…"
+                      required
+                    />
                     <div className="grid grid-cols-2 gap-2">
                       <Select label="Type" value={q.type} onChange={(e) => updateQuestion(qi, { type: e.target.value as QuestionType })} options={qTypeOptions} />
                       <Input label="Points" type="number" value={String(q.points)} onChange={(e) => updateQuestion(qi, { points: parseInt(e.target.value) || 1 })} min="1" />

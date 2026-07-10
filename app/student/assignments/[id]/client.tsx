@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useAuth } from "@/lib/hooks/useAuth";
 import {
-  getStudentAssignments,
+  getAssignmentById,
   getStudentSubmission,
   upsertSubmission,
 } from "@/lib/firebase/firestore";
@@ -17,12 +17,21 @@ import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
 import { Download, Upload, CheckCircle, Star } from "lucide-react";
 
+function useRealId() {
+  const params = useParams<{ id: string }>();
+  const pathname = usePathname();
+  if (params?.id && params.id !== "_") return params.id;
+  const segments = pathname.split("/").filter(Boolean);
+  return segments[segments.length - 1] ?? "_";
+}
+
 export default function StudentAssignmentDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  const id = useRealId();
   const { appUser } = useAuth();
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -31,14 +40,18 @@ export default function StudentAssignmentDetailPage() {
 
   useEffect(() => {
     if (!appUser || !id || id === "_") return;
+    setLoading(true);
     Promise.all([
-      getStudentAssignments(appUser.uid),
+      getAssignmentById(id),
       getStudentSubmission(id, appUser.uid),
-    ]).then(([asgns, sub]) => {
-      const found = asgns.find((a) => a.id === id) ?? null;
-      setAssignment(found);
+    ]).then(([asgn, sub]) => {
+      setAssignment(asgn);
       setSubmission(sub);
       if (sub?.textContent) setText(sub.textContent);
+      setLoading(false);
+    }).catch((err) => {
+      console.error("Failed to load assignment:", err);
+      setError("Failed to load assignment. Please try again.");
       setLoading(false);
     });
   }, [id, appUser]);
@@ -99,6 +112,8 @@ export default function StudentAssignmentDetailPage() {
       </div>
     );
   }
+
+  if (error) return <p className="text-red-500">{error}</p>;
 
   if (!assignment) {
     return <p className="text-gray-500">Assignment not found.</p>;

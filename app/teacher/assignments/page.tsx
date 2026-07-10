@@ -199,7 +199,7 @@ export default function TeacherAssignmentsPage() {
             placeholder="Describe what students need to do"
             rows={3}
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
               label="Due Date"
               type="date"
